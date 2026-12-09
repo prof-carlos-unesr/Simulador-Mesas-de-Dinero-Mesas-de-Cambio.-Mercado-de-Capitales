@@ -1341,22 +1341,39 @@
             }
         };
 
-        function openAcademicModal(topicKey) {
-            const topic = academicTopics[topicKey] || academicTopics.diferencias;
-            document.getElementById('modalTitle').textContent = topic.title;
-            document.getElementById('modalContent').innerHTML = topic.html;
-            document.getElementById('academicModal').classList.remove('hidden');
-        }
+        // Cierra aquí el <script> principal antes de abrir el <footer>
+  </script>
 
-        function closeAcademicModal() {
-            document.getElementById('academicModal').classList.add('hidden');
-        }
+  <!-- Cintillo de Pie de Página Institucional -->
+  <footer style="background-color: #0b1120; border-top: 1px solid #1e293b; color: #94a3b8; text-align: center; padding: 14px 16px; margin-top: 32px; font-size: 0.85rem; font-family: system-ui, -apple-system, sans-serif;">
+      <div style="max-width: 1200px; margin: 0 auto; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px;">
+          <span>&copy; Derechos Reservados 2026</span>
+          <span style="color: #475569;">|</span>
+          <strong style="color: #e2e8f0;">Prof. Carlos Duarte — UNESR</strong>
+          <span style="color: #475569;">|</span>
+          <a href="mailto:prof.carlos.unesr@gmail.com" style="color: #38bdf8; text-decoration: none;">
+              prof.carlos.unesr@gmail.com
+          </a>
+      </div>
+  </footer>
 
-        // Inicialización al cargar
-        window.onload = function() {
-            syncFxFromUsd();
-            updateUI();
-        };
-    </script>
+  <script>
+      function openAcademicModal(topicKey) {
+          const topic = academicTopics[topicKey] || academicTopics.diferencias;
+          document.getElementById('modalTitle').textContent = topic.title;
+          document.getElementById('modalContent').innerHTML = topic.html;
+          document.getElementById('academicModal').classList.remove('hidden');
+      }
+
+      function closeAcademicModal() {
+          document.getElementById('academicModal').classList.add('hidden');
+      }
+
+      // Inicialización al cargar
+      window.onload = function() {
+          syncFxFromUsd();
+          updateUI();
+      };
+  </script>
 </body>
 </html>

@@ -1,0 +1,1362 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Terminal de Tesorería Bancaria | Mesa de Dinero & Mesa de Cambio (BCV)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        terminal: {
+                            bg: '#090d16',
+                            panel: '#0f1623',
+                            card: '#151e2e',
+                            border: '#1e293b',
+                            accent: '#3b82f6',
+                            money: '#10b981', // Emerald for Bolívares / Mesa de Dinero
+                            fx: '#06b6d4',    // Cyan for Divisas / Mesa de Cambio
+                            bcv: '#f59e0b',   // Amber for BCV / Regulatorio
+                            danger: '#ef4444'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Custom Scrollbar for Financial Terminal */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #090d16;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #1e293b;
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #334155;
+        }
+        .tabular-nums {
+            font-variant-numeric: tabular-nums;
+        }
+        @keyframes pulseFlow {
+            0%, 100% { opacity: 0.4; transform: scale(0.98); }
+            50% { opacity: 1; transform: scale(1.02); }
+        }
+        .flow-active {
+            animation: pulseFlow 1.5s infinite ease-in-out;
+        }
+        .glass-header {
+            background: rgba(15, 22, 35, 0.85);
+            backdrop-filter: blur(12px);
+        }
+    </style>
+</head>
+<body class="bg-terminal-bg text-slate-200 font-sans antialiased selection:bg-blue-500 selection:text-white min-h-screen flex flex-col">
+
+    <!-- MODAL / DRAWER ACADÉMICO EXPLICATIVO -->
+    <div id="academicModal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-terminal-panel border border-slate-700 rounded-2xl max-w-4xl w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
+            <!-- Modal Header -->
+            <div class="px-6 py-4 border-b border-slate-800 flex items-center justify-between bg-slate-900/60">
+                <div class="flex items-center gap-3">
+                    <span class="px-2.5 py-1 rounded-md bg-blue-500/20 text-blue-400 text-xs font-mono font-semibold border border-blue-500/30">MÓDULO ACADÉMICO</span>
+                    <h2 id="modalTitle" class="text-lg font-bold text-white">Fundamento Teórico y Normativo</h2>
+                </div>
+                <button onclick="closeAcademicModal()" class="text-slate-400 hover:text-white p-1.5 rounded-lg hover:bg-slate-800 transition">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+            <!-- Modal Body -->
+            <div id="modalContent" class="p-6 overflow-y-auto space-y-4 text-sm leading-relaxed text-slate-300">
+                <!-- Dynamic Content injected via JS -->
+            </div>
+            <!-- Modal Footer -->
+            <div class="px-6 py-3 border-t border-slate-800 bg-slate-900/40 flex justify-between items-center text-xs text-slate-400">
+                <span>Ref: Compendio Unidad IV — Mercado de Capitales, Mesas de Dinero y Cambio (BCV / SUNAVAL)</span>
+                <button onclick="closeAcademicModal()" class="px-4 py-2 bg-blue-600 hover:bg-blue-500 text-white font-medium rounded-lg transition">Entendido</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- TOAST NOTIFICATION SYSTEM (No alert() used) -->
+    <div id="toastContainer" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none"></div>
+
+    <!-- TOP BANKING TERMINAL HEADER -->
+    <header class="glass-header border-b border-terminal-border sticky top-0 z-30">
+        <div class="max-w-[1600px] mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-4">
+            <!-- Brand & Institution Identity -->
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500 via-blue-600 to-cyan-500 flex items-center justify-center shadow-lg shadow-blue-900/30">
+                    <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"/></svg>
+                </div>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <h1 class="font-bold text-base sm:text-lg tracking-tight text-white">TESORERÍA INTEGRAL <span class="text-cyan-400 font-mono text-sm">PRO-FX/MM</span></h1>
+                        <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded text-[10px] font-mono font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/30">EN LÍNEA • BCV RES. 19-05-01</span>
+                    </div>
+                    <p class="text-xs text-slate-400">Banco Mercantil Universal (Banco A) • Simulador Interbancario & Pedagógico</p>
+                </div>
+            </div>
+
+            <!-- Simulated Market Clock & Jornada Phase -->
+            <div class="flex items-center gap-3 bg-terminal-card border border-slate-700/80 px-3.5 py-2 rounded-xl">
+                <div class="text-right">
+                    <div class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Jornada Bancaria BCV</div>
+                    <div id="marketPhaseLabel" class="text-xs font-semibold text-cyan-400">Fase 1: Negociación Clientes</div>
+                </div>
+                <div class="h-7 w-[1px] bg-slate-700"></div>
+                <div class="font-mono text-lg font-bold text-white tabular-nums" id="simClock">09:30 AM</div>
+                <button onclick="advanceJornadaPhase()" id="btnNextPhase" class="ml-1 px-3 py-1.5 bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold rounded-lg transition flex items-center gap-1 shadow">
+                    <span>Avanzar Fase</span>
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 5l7 7-7 7M5 5l7 7-7 7"/></svg>
+                </button>
+            </div>
+
+            <!-- Mode Switcher & Reset -->
+            <div class="flex items-center gap-2">
+                <button onclick="togglePedagogicalMode()" id="btnToggleGuide" class="px-3 py-2 rounded-xl text-xs font-semibold border transition flex items-center gap-1.5 bg-amber-500/15 text-amber-300 border-amber-500/40 hover:bg-amber-500/25">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+                    <span>Modo Docente: <strong id="docenteStatus">ACTIVO</strong></span>
+                </button>
+                <button onclick="loadCompendioCase()" class="px-3 py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition" title="Cargar el caso exacto de la página 19-21 del Compendio">
+                    Caso Compendio
+                </button>
+                <button onclick="resetSimulation()" class="p-2 rounded-xl text-slate-400 hover:text-white bg-slate-800/60 hover:bg-slate-800 border border-slate-700/60 transition" title="Reiniciar Simulador">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+                </button>
+            </div>
+        </div>
+
+        <!-- LIVE MARKET TICKER RIBBON -->
+        <div class="bg-slate-950 border-t border-slate-800/80 px-4 py-1.5 overflow-x-auto">
+            <div class="max-w-[1600px] mx-auto flex items-center justify-between gap-6 text-xs font-mono whitespace-nowrap">
+                <div class="flex items-center gap-2">
+                    <span class="text-slate-400">TCN REF. BCV ACTUAL (T-1):</span>
+                    <input type="number" id="inputTcPrev" value="937.3539" step="0.01" onchange="updateBaseTcPrev(this.value)" class="w-28 bg-slate-900 border border-slate-700 rounded px-1.5 py-0.5 text-white font-bold tabular-nums focus:outline-none focus:border-amber-400" title="Editar TCN de referencia inicial">
+                    <span class="text-slate-400">Bs./USD</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <span class="text-slate-400">TCN PONDERADO EN VIVO (1:00 PM):</span>
+                    <span id="tickerTcLive" class="text-amber-400 font-bold tabular-nums">937,3539 Bs./USD</span>
+                    <span id="tickerTcDelta" class="text-[11px] px-1.5 py-0.2 rounded bg-slate-800 text-slate-300">0.00%</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <span class="text-slate-400">TASA OVERNIGHT (INTERBANCARIA):</span>
+                    <span id="tickerOvernight" class="text-emerald-400 font-bold tabular-nums">54,25% TNA</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <span class="text-slate-400">ACCIÓN F.V.I. S.A.C.A. (BVC):</span>
+                    <span id="tickerFviPrice" class="text-blue-400 font-bold tabular-nums">95,00 Bs.</span>
+                    <span class="text-[10px] text-slate-500">(Colateral C.V.V.)</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <span class="text-slate-400">ALÍCUOTA IGTF DIVISAS:</span>
+                    <span class="text-rose-400 font-semibold">3,00%</span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- PEDAGOGICAL BANNER (Visible when Modo Docente is active) -->
+    <div id="pedagogicalBanner" class="bg-gradient-to-r from-blue-950/90 via-slate-900 to-emerald-950/80 border-b border-blue-500/30 px-4 py-3">
+        <div class="max-w-[1600px] mx-auto flex flex-col md:flex-row items-start md:items-center justify-between gap-3">
+            <div class="flex items-start gap-3">
+                <div class="p-2 rounded-lg bg-blue-500/20 text-blue-400 mt-0.5 shrink-0">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                </div>
+                <div>
+                    <h3 class="text-xs font-bold uppercase tracking-wider text-blue-300">Guía Académica de la Interfaz de Tesorería</h3>
+                    <p id="pedagogicalTipText" class="text-xs sm:text-sm text-slate-200 mt-0.5">
+                        Observa la <strong>Interfaz de Tesorería</strong> en el centro: cuando la <strong>Mesa de Cambio</strong> compra divisas a clientes, necesita bolívares que le provee la <strong>Mesa de Dinero</strong>. Si la Mesa de Dinero cae por debajo del <strong>Encaje Legal (73%)</strong>, deberá pedir un préstamo <em>Overnight</em> o ejecutar un <em>Reporto</em> con acciones S.A.C.A.
+                    </p>
+                </div>
+            </div>
+            <div class="flex flex-wrap gap-2 shrink-0">
+                <button onclick="openAcademicModal('diferencias')" class="px-2.5 py-1.5 rounded-lg bg-slate-800/90 hover:bg-slate-700 border border-slate-600 text-xs text-slate-200 transition">
+                    Comparativa Mesas
+                </button>
+                <button onclick="openAcademicModal('saca')" class="px-2.5 py-1.5 rounded-lg bg-slate-800/90 hover:bg-slate-700 border border-slate-600 text-xs text-slate-200 transition">
+                    Colateral S.A.C.A. (F.V.I.)
+                </button>
+                <button onclick="openAcademicModal('contratos')" class="px-2.5 py-1.5 rounded-lg bg-slate-800/90 hover:bg-slate-700 border border-slate-600 text-xs text-slate-200 transition">
+                    Cláusulas (DvP / Netting)
+                </button>
+                <button onclick="openAcademicModal('bcv')" class="px-2.5 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 text-xs text-amber-300 transition">
+                    Res. BCV 19-05-01
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MAIN DASHBOARD WORKSPACE -->
+    <main class="flex-1 max-w-[1600px] w-full mx-auto p-4 space-y-4">
+
+        <!-- TOP KPI CARDS: TREASURY POSITION OVERVIEW -->
+        <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <!-- KPI 1: Liquidez en Bolívares (Mesa de Dinero) -->
+            <div class="bg-terminal-panel border border-emerald-500/30 rounded-2xl p-4 relative overflow-hidden">
+                <div class="flex justify-between items-start">
+                    <div>
+                        <span class="text-xs font-semibold text-emerald-400 uppercase tracking-wider">Reservas Bancarias BCV (VES)</span>
+                        <h2 id="kpiVesBalance" class="text-xl xl:text-2xl font-bold font-mono text-white mt-1 tabular-nums">Bs. 5.500.000.000,00</h2>
+                    </div>
+                    <span class="p-2 rounded-lg bg-emerald-500/10 text-emerald-400">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                    </span>
+                </div>
+                <div class="mt-3 flex items-center justify-between text-xs">
+                    <span class="text-slate-400">Excedente sobre Encaje:</span>
+                    <span id="kpiEncajeSurplus" class="font-mono font-semibold text-emerald-400 tabular-nums">+Bs. 755.000.000,00</span>
+                </div>
+                <div class="w-full bg-slate-800 h-1.5 rounded-full mt-2 overflow-hidden">
+                    <div id="encajeProgressBar" class="bg-emerald-500 h-full transition-all duration-500" style="width: 85%"></div>
+                </div>
+            </div>
+
+            <!-- KPI 2: Posición Cambiaria Neta (Mesa de Cambio) -->
+            <div class="bg-terminal-panel border border-cyan-500/30 rounded-2xl p-4 relative overflow-hidden">
+                <div class="flex justify-between items-start">
+                    <div>
+                        <span class="text-xs font-semibold text-cyan-400 uppercase tracking-wider">Posición Neta Divisas</span>
+                        <h2 id="kpiUsdPosition" class="text-xl xl:text-2xl font-bold font-mono text-white mt-1 tabular-nums">USD +1.500.000</h2>
+                    </div>
+                    <span id="badgePositionType" class="px-2 py-1 rounded text-[11px] font-mono font-bold bg-cyan-500/20 text-cyan-300 border border-cyan-500/40">LARGA (LONG)</span>
+                </div>
+                <div class="mt-3 flex items-center justify-between text-xs">
+                    <span class="text-slate-400">Límite Prudencial Posición:</span>
+                    <span class="font-mono text-slate-300 tabular-nums">± USD 4.000.000</span>
+                </div>
+                <div class="w-full bg-slate-800 h-1.5 rounded-full mt-2 overflow-hidden">
+                    <div id="fxPositionBar" class="bg-cyan-400 h-full transition-all duration-500" style="width: 50%"></div>
+                </div>
+            </div>
+
+            <!-- KPI 3: Colateral Bursátil S.A.C.A. en C.V.V. -->
+            <div class="bg-terminal-panel border border-blue-500/30 rounded-2xl p-4 relative overflow-hidden">
+                <div class="flex justify-between items-start">
+                    <div>
+                        <span class="text-xs font-semibold text-blue-400 uppercase tracking-wider">Colateral S.A.C.A. (C.V.V.)</span>
+                        <h2 id="kpiCollateralValue" class="text-xl xl:text-2xl font-bold font-mono text-white mt-1 tabular-nums">Bs. 292.196.725,00</h2>
+                    </div>
+                    <span id="badgeMarginStatus" class="px-2 py-1 rounded text-[11px] font-mono font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">AFORO 127%</span>
+                </div>
+                <div class="mt-3 flex items-center justify-between text-xs">
+                    <span class="text-slate-400">3.075.755 acc. F.V.I. (Mín. 110%):</span>
+                    <span id="kpiMarginCallAlert" class="font-mono text-slate-300">Cobertura Óptima</span>
+                </div>
+                <div class="w-full bg-slate-800 h-1.5 rounded-full mt-2 overflow-hidden">
+                    <div id="collateralProgressBar" class="bg-blue-500 h-full transition-all duration-500" style="width: 82%"></div>
+                </div>
+            </div>
+
+            <!-- KPI 4: Volumen Consolidado & Tasa BCV 1:00 PM -->
+            <div class="bg-terminal-panel border border-amber-500/30 rounded-2xl p-4 relative overflow-hidden">
+                <div class="flex justify-between items-start">
+                    <div>
+                        <span class="text-xs font-semibold text-amber-400 uppercase tracking-wider">Volumen Mesa Cambio</span>
+                        <h2 id="kpiTotalVolumeUsd" class="text-xl xl:text-2xl font-bold font-mono text-white mt-1 tabular-nums">USD 0</h2>
+                    </div>
+                    <span class="p-2 rounded-lg bg-amber-500/10 text-amber-400">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+                    </span>
+                </div>
+                <div class="mt-3 flex items-center justify-between text-xs">
+                    <span class="text-slate-400">Contravalor Liquidado:</span>
+                    <span id="kpiTotalVolumeVes" class="font-mono font-semibold text-amber-300 tabular-nums">Bs. 0,00</span>
+                </div>
+                <div class="w-full bg-slate-800 h-1.5 rounded-full mt-2 overflow-hidden">
+                    <div id="bcvReportProgressBar" class="bg-amber-400 h-full transition-all duration-500" style="width: 25%"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- CORE DUAL DESK ENGINE (3 COLUMNS ON DESKTOP) -->
+        <section class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+
+            <!-- LEFT COLUMN (5 COLS): MESA DE DINERO (MERCADO MONETARIO VES) -->
+            <div class="lg:col-span-5 bg-terminal-panel border border-emerald-500/30 rounded-2xl flex flex-col shadow-xl">
+                <!-- Desk Header -->
+                <div class="p-4 border-b border-slate-800 bg-emerald-950/20 rounded-t-2xl flex items-center justify-between">
+                    <div class="flex items-center gap-2.5">
+                        <div class="w-3 h-3 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]"></div>
+                        <div>
+                            <h2 class="font-bold text-white text-base">MESA DE DINERO</h2>
+                            <p class="text-[11px] text-emerald-300/80">Liquidez VES • Encaje Legal BCV • Reportos & Overnight</p>
+                        </div>
+                    </div>
+                    <button onclick="openAcademicModal('mesaDinero')" class="text-xs px-2.5 py-1 rounded-lg bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 transition">
+                        ¿Cómo opera?
+                    </button>
+                </div>
+
+                <!-- Desk Body -->
+                <div class="p-4 space-y-4 flex-1 flex flex-col justify-between">
+                    <!-- Encaje Legal Monitor -->
+                    <div class="bg-terminal-card border border-slate-800 rounded-xl p-3.5">
+                        <div class="flex justify-between items-center mb-2">
+                            <span class="text-xs font-semibold text-slate-300">Posición de Encaje Legal BCV (73% s/ Obligaciones)</span>
+                            <span id="encajeStatusBadge" class="text-[11px] font-mono px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-400 font-bold">CUBIERTO</span>
+                        </div>
+                        <div class="grid grid-cols-3 gap-2 text-center font-mono text-xs bg-slate-950/60 p-2.5 rounded-lg border border-slate-800/80">
+                            <div>
+                                <div class="text-[10px] text-slate-500">OBLIG. NETAS</div>
+                                <div id="mmObligations" class="text-slate-200 font-semibold mt-0.5 tabular-nums">6.500,00M</div>
+                            </div>
+                            <div class="border-x border-slate-800">
+                                <div class="text-[10px] text-slate-500">ENCAJE REQ.</div>
+                                <div id="mmRequiredReserve" class="text-amber-400 font-semibold mt-0.5 tabular-nums">4.745,00M</div>
+                            </div>
+                            <div>
+                                <div class="text-[10px] text-slate-500">RESERVA BCV</div>
+                                <div id="mmActualReserve" class="text-emerald-400 font-semibold mt-0.5 tabular-nums">5.500,00M</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Operar en Mesa de Dinero -->
+                    <div class="bg-terminal-card border border-slate-800 rounded-xl p-3.5 space-y-3">
+                        <div class="flex items-center justify-between">
+                            <h3 class="text-xs font-bold uppercase tracking-wider text-emerald-400">Ejecutar Instrumento Monetario</h3>
+                            <span class="text-[11px] text-slate-400 font-mono">Tasa Ref: <span id="mmRefRate">54.25%</span></span>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                            <div>
+                                <label class="block text-[11px] text-slate-400 mb-1">Instrumento (Tabla p. 13)</label>
+                                <select id="mmInstrument" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-2 text-xs text-white focus:outline-none focus:border-emerald-500">
+                                    <option value="overnight_borrow">Préstamo Interbancario Overnight (Captar Bs.)</option>
+                                    <option value="overnight_lend">Colocación Overnight (Prestar Excedente Bs.)</option>
+                                    <option value="repo_saca">Reporto (Repo) con Colateral Acciones F.V.I. S.A.C.A.</option>
+                                    <option value="papel_comercial">Compra Papel Comercial Corporativo (15-360d)</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-[11px] text-slate-400 mb-1">Monto en Bolívares (Bs.) — Discrecional</label>
+                                <input type="number" id="mmAmount" value="450000000" step="10000000" oninput="syncMoneyMarketPreview()" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-2 text-xs font-mono text-white focus:outline-none focus:border-emerald-500">
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-2.5">
+                            <div>
+                                <label class="block text-[11px] text-slate-400 mb-1">Contraparte / Empresa Ordenante</label>
+                                <input type="text" id="mmClientName" value="Tesorería Banco Provincial" placeholder="Ej. Empresa S.A.C.A." class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-slate-200 focus:outline-none focus:border-emerald-500">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] text-slate-400 mb-1">Tasa Pactada (% TNA)</label>
+                                <input type="number" id="mmRateInput" value="54.25" step="0.25" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs font-mono text-emerald-400">
+                            </div>
+                        </div>
+
+                        <div class="px-2.5 py-1.5 rounded-lg bg-slate-950/80 border border-slate-800 flex justify-between items-center text-[11px] font-mono">
+                            <span class="text-slate-400">Equivalente USD (a TCN vivo):</span>
+                            <span id="mmUsdEquivalentPreview" class="text-emerald-300 font-semibold">USD 480.074,81</span>
+                        </div>
+
+                        <button onclick="executeMoneyMarketOp()" class="w-full py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs rounded-xl transition shadow-lg shadow-emerald-950 flex items-center justify-center gap-2">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                            <span>Pactar Operación en Mesa de Dinero</span>
+                        </button>
+                    </div>
+
+                    <!-- Simulador Mark-to-Market Colateral S.A.C.A. -->
+                    <div class="bg-slate-900/80 border border-blue-500/30 rounded-xl p-3.5 space-y-2.5">
+                        <div class="flex items-center justify-between">
+                            <div class="flex items-center gap-1.5">
+                                <span class="w-2 h-2 rounded-full bg-blue-400"></span>
+                                <h4 class="text-xs font-bold text-blue-300">Valuación al Mercado (Mark-to-Market) S.A.C.A.</h4>
+                            </div>
+                            <span class="text-[10px] font-mono text-slate-400">Art. 76 LMV / C.V.V.</span>
+                        </div>
+                        <p class="text-[11px] text-slate-400">
+                            Garantía prendaria: <strong>3.075.755 acciones F.V.I. S.A.C.A.</strong> respaldando un financiamiento de <strong>Bs. 230.000.000</strong> (Aforo mín. exigido: 110%).
+                        </p>
+                        <div class="flex items-center gap-3">
+                            <span class="text-[11px] text-slate-300 whitespace-nowrap">Precio BVC:</span>
+                            <input type="range" id="fviPriceSlider" min="60.00" max="120.00" step="1.00" value="95.00" oninput="updateCollateralMTM(this.value)" class="w-full accent-blue-500 cursor-pointer">
+                            <span id="fviPriceDisplay" class="font-mono text-xs font-bold text-blue-400 w-20 text-right">95,00 Bs.</span>
+                        </div>
+                        <div id="marginCallBox" class="hidden p-2.5 rounded-lg bg-rose-500/15 border border-rose-500/40 flex items-center justify-between gap-2">
+                            <span class="text-[11px] text-rose-300 font-medium">⚠️ <strong>LLAMADA DE MARGEN:</strong> Aforo &lt; 110%. El cliente debe reponer efectivo en 24h.</span>
+                            <button onclick="resolveMarginCall()" class="px-2.5 py-1 bg-rose-600 hover:bg-rose-500 text-white text-[11px] font-semibold rounded-lg shrink-0">
+                                Ejecutar Set-Off
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- CENTER COLUMN (2 COLS): INTERFAZ DE TESORERÍA (PUENTE DE FLUJO EN VIVO) -->
+            <div class="lg:col-span-2 bg-slate-900/60 border border-slate-800 rounded-2xl p-3.5 flex flex-col justify-between items-center text-center relative overflow-hidden">
+                <div class="w-full">
+                    <span class="px-2 py-0.5 rounded-full bg-blue-500/10 text-blue-400 border border-blue-500/20 text-[10px] font-mono font-bold uppercase">Interfaz de Tesorería</span>
+                    <h3 class="text-xs font-bold text-white mt-1.5">Sincronización VES ↔ USD</h3>
+                </div>
+
+                <!-- Dynamic Flow Visualizer -->
+                <div class="my-4 w-full space-y-4">
+                    <!-- Flow Top: Mesa de Dinero -> Mesa de Cambio -->
+                    <div id="flowMmToFx" class="p-3 rounded-xl bg-terminal-card border border-emerald-500/30 transition-all duration-300">
+                        <div class="text-[10px] font-mono text-emerald-400 font-semibold">FONDEO EN BOLÍVARES</div>
+                        <div class="my-1.5 flex items-center justify-center text-emerald-400">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 8l4 4m0 0l-4 4m4-4H3"/></svg>
+                        </div>
+                        <p class="text-[10px] text-slate-400 leading-tight">Suministra Bs. para liquidar compras de divisas</p>
+                        <div id="lastVesToFxAmount" class="mt-1.5 font-mono text-[11px] font-bold text-white tabular-nums">Bs. 0</div>
+                    </div>
+
+                    <!-- Central Hub Icon -->
+                    <div class="w-12 h-12 mx-auto rounded-full bg-slate-800 border-2 border-blue-500/50 flex items-center justify-center shadow-lg shadow-blue-500/10">
+                        <svg class="w-6 h-6 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"/></svg>
+                    </div>
+
+                    <!-- Flow Bottom: Mesa de Cambio -> Mesa de Dinero -->
+                    <div id="flowFxToMm" class="p-3 rounded-xl bg-terminal-card border border-cyan-500/30 transition-all duration-300">
+                        <div class="text-[10px] font-mono text-cyan-400 font-semibold">RETORNO DE LIQUIDEZ</div>
+                        <div class="my-1.5 flex items-center justify-center text-cyan-400">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16l-4-4m0 0l4-4m-4 4h18"/></svg>
+                        </div>
+                        <p class="text-[10px] text-slate-400 leading-tight">Bs. de ventas de divisas regresan al encaje / overnight</p>
+                        <div id="lastFxToVesAmount" class="mt-1.5 font-mono text-[11px] font-bold text-white tabular-nums">Bs. 0</div>
+                    </div>
+                </div>
+
+                <!-- BCV Intervention Control -->
+                <div class="w-full pt-3 border-t border-slate-800 space-y-2">
+                    <div class="text-[10px] font-bold text-amber-400 uppercase tracking-wider">Intervención BCV Discrecional</div>
+                    <div class="grid grid-cols-2 gap-1.5 text-left">
+                        <div>
+                            <label class="text-[9px] text-slate-400 block">Lote USD</label>
+                            <input type="number" id="bcvLoteUsd" value="1500000" step="100000" class="w-full bg-slate-950 border border-slate-700 rounded px-1.5 py-1 text-[11px] font-mono text-amber-300">
+                        </div>
+                        <div>
+                            <label class="text-[9px] text-slate-400 block">TC BCV (Bs.)</label>
+                            <input type="number" id="bcvLoteRate" value="937.35" step="0.50" class="w-full bg-slate-950 border border-slate-700 rounded px-1.5 py-1 text-[11px] font-mono text-amber-300">
+                        </div>
+                    </div>
+                    <button onclick="triggerBcvIntervention()" class="w-full py-2 px-2 bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/50 text-amber-300 rounded-xl text-[11px] font-semibold transition">
+                        Inyectar Lote Divisas BCV
+                    </button>
+                    <p class="text-[9px] text-slate-500 leading-tight">No esterilizada: absorbe Bs. de reservas y ancla el TCN.</p>
+                </div>
+            </div>
+
+            <!-- RIGHT COLUMN (5 COLS): MESA DE CAMBIO (MERCADO DE DIVISAS RES. 19-05-01) -->
+            <div class="lg:col-span-5 bg-terminal-panel border border-cyan-500/30 rounded-2xl flex flex-col shadow-xl">
+                <!-- Desk Header -->
+                <div class="p-4 border-b border-slate-800 bg-cyan-950/20 rounded-t-2xl flex items-center justify-between">
+                    <div class="flex items-center gap-2.5">
+                        <div class="w-3 h-3 rounded-full bg-cyan-400 shadow-[0_0_8px_#22d3ee]"></div>
+                        <div>
+                            <h2 class="font-bold text-white text-base">MESA DE CAMBIO (OTC)</h2>
+                            <p class="text-[11px] text-cyan-300/80">Resolución BCV 19-05-01 • Convenio Cambiario N° 1</p>
+                        </div>
+                    </div>
+                    <button onclick="openAcademicModal('mesaCambio')" class="text-xs px-2.5 py-1 rounded-lg bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-300 border border-cyan-500/30 transition">
+                        ¿Cómo opera?
+                    </button>
+                </div>
+
+                <!-- Desk Body -->
+                <div class="p-4 space-y-4 flex-1 flex flex-col justify-between">
+                    <!-- Market Quotes Bid / Ask -->
+                    <div class="grid grid-cols-2 gap-3">
+                        <div class="bg-terminal-card border border-slate-800 rounded-xl p-3 text-center">
+                            <span class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Postura Compra (BID)</span>
+                            <div id="fxBidRate" class="text-xl font-bold font-mono text-emerald-400 mt-0.5 tabular-nums">947,2937</div>
+                            <span class="text-[10px] text-slate-500">Banco compra USD a clientes</span>
+                        </div>
+                        <div class="bg-terminal-card border border-slate-800 rounded-xl p-3 text-center">
+                            <span class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Postura Venta (ASK)</span>
+                            <div id="fxAskRate" class="text-xl font-bold font-mono text-cyan-400 mt-0.5 tabular-nums">982,6036</div>
+                            <span class="text-[10px] text-slate-500">Banco vende USD (+Spread)</span>
+                        </div>
+                    </div>
+
+                    <!-- Operar en Mesa de Cambio -->
+                    <div class="bg-terminal-card border border-slate-800 rounded-xl p-3.5 space-y-3">
+                        <div class="flex items-center justify-between">
+                            <h3 class="text-xs font-bold uppercase tracking-wider text-cyan-400">Ingresar Orden Corporativa / Interbancaria</h3>
+                            <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-800 text-slate-300">DvP / Custodia Nacional</span>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                            <div>
+                                <label class="block text-[11px] text-slate-400 mb-1">Tipo de Operación</label>
+                                <select id="fxSide" onchange="updateDefaultFxRate()" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-2 text-xs text-white focus:outline-none focus:border-cyan-500">
+                                    <option value="buy_client">Compra Divisas a Empresa (Oferta USD)</option>
+                                    <option value="sell_client">Venta Divisas a Empresa (Demanda USD)</option>
+                                    <option value="interbank_sell">Venta Interbancaria OTC (Banco A → Banco B)</option>
+                                    <option value="interbank_buy">Compra Interbancaria OTC (Cubrir Posición Corta)</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-[11px] text-slate-400 mb-1">Empresa / Contraparte Ordenante</label>
+                                <input type="text" id="fxCompanyName" value="Corporación Industrial S.A.C.A." placeholder="Nombre de empresa o banco" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-2 text-xs text-white focus:outline-none focus:border-cyan-500">
+                            </div>
+                        </div>
+
+                        <!-- ENTRADA MANUAL BIDIRECCIONAL: DIVISAS (USD) <-> BOLÍVARES (VES) -->
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 bg-slate-950/60 p-2.5 rounded-xl border border-slate-800">
+                            <div>
+                                <label class="block text-[10px] font-semibold text-cyan-300 mb-1">Monto en Divisas (USD)</label>
+                                <input type="number" id="fxAmountUsd" value="500000" step="10000" oninput="syncFxFromUsd()" class="w-full bg-slate-900 border border-cyan-500/40 rounded-lg px-2 py-1.5 text-xs font-mono text-white focus:outline-none focus:border-cyan-400">
+                            </div>
+                            <div>
+                                <label class="block text-[10px] font-semibold text-amber-300 mb-1">TCN Pactado (Bs./USD)</label>
+                                <input type="number" id="fxRateInput" value="947.2937" step="0.01" oninput="syncFxFromRate()" class="w-full bg-slate-900 border border-amber-500/40 rounded-lg px-2 py-1.5 text-xs font-mono text-amber-300 focus:outline-none focus:border-amber-400">
+                            </div>
+                            <div>
+                                <label class="block text-[10px] font-semibold text-emerald-300 mb-1">Contravalor en Bs. (Manual)</label>
+                                <input type="number" id="fxAmountVes" value="473646850" step="100000" oninput="syncFxFromVes()" class="w-full bg-slate-900 border border-emerald-500/40 rounded-lg px-2 py-1.5 text-xs font-mono text-emerald-300 focus:outline-none focus:border-emerald-400">
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 items-center">
+                            <div>
+                                <label class="block text-[11px] text-slate-400 mb-1">Debida Diligencia (Art. 6 Res. 19-05-01)</label>
+                                <select id="fxComplianceCheck" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-slate-200">
+                                    <option value="verified">✅ Expediente LC/FT/FPADM Verificado</option>
+                                    <option value="unverified">⚠️ Sin Justificación Origen de Fondos</option>
+                                </select>
+                            </div>
+                            <div class="text-[11px] font-mono bg-slate-900/90 border border-slate-800 rounded-lg px-2.5 py-1.5 flex flex-col justify-center">
+                                <span class="text-[10px] text-slate-400">Retención IGTF (3% en pagos divisas):</span>
+                                <span id="fxIgtfPreview" class="text-rose-400 font-semibold">Bs. 14.209.405,50</span>
+                            </div>
+                        </div>
+
+                        <button onclick="executeFxOp()" class="w-full py-2.5 bg-cyan-600 hover:bg-cyan-500 text-white font-semibold text-xs rounded-xl transition shadow-lg shadow-cyan-950 flex items-center justify-center gap-2">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"/></svg>
+                            <span>Cerrar Pacto Cambiario ("CERRADO / PACTADO")</span>
+                        </button>
+                    </div>
+
+                    <!-- Reporte 1:00 PM BCV Calculator Box -->
+                    <div class="bg-slate-900/80 border border-amber-500/30 rounded-xl p-3.5 space-y-2">
+                        <div class="flex items-center justify-between">
+                            <h4 class="text-xs font-bold text-amber-300">Fijación Tipo de Cambio Oficial BCV (1:00 PM)</h4>
+                            <span class="text-[10px] font-mono text-slate-400">Art. 7 Res. 19-05-01</span>
+                        </div>
+                        <div class="text-[11px] font-mono bg-slate-950 p-2 rounded-lg border border-slate-800 text-slate-300 flex flex-wrap items-center justify-between gap-2">
+                            <span>TCN BCV = ∑(Bs.) / ∑(USD)</span>
+                            <span id="bcvFormulaLive" class="text-amber-400 font-bold">0 / 0 = 937,3539 Bs./USD</span>
+                        </div>
+                        <div class="flex justify-between items-center text-[11px] text-slate-400">
+                            <span>Reporte vinculante, definitivo e irrevocable al ente emisor.</span>
+                            <button onclick="publishBcvOfficialRate()" class="px-2.5 py-1 bg-amber-600 hover:bg-amber-500 text-white font-semibold rounded-lg transition">
+                                Transmitir 1:00 PM
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- BOTTOM SECTION: LIVE BLOTTER (LIBRO DE ÓRDENES Y LIQUIDACIÓN) & INTERBANK COMPARISON -->
+        <section class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+            <!-- Live Transaction Blotter (8 Cols) -->
+            <div class="lg:col-span-8 bg-terminal-panel border border-slate-800 rounded-2xl overflow-hidden flex flex-col">
+                <div class="px-4 py-3 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2 bg-slate-900/50">
+                    <div class="flex items-center gap-2">
+                        <h3 class="font-bold text-sm text-white">Libro de Operaciones en Tiempo Real (Blotter & DvP)</h3>
+                        <span id="blotterCount" class="px-2 py-0.5 rounded-full bg-slate-800 text-xs font-mono text-slate-300">0 ops</span>
+                    </div>
+                    <div class="flex items-center gap-2 text-xs">
+                        <span class="inline-flex items-center gap-1 text-emerald-400"><span class="w-2 h-2 rounded-full bg-emerald-400"></span> Mesa Dinero</span>
+                        <span class="inline-flex items-center gap-1 text-cyan-400"><span class="w-2 h-2 rounded-full bg-cyan-400"></span> Mesa Cambio</span>
+                        <span class="inline-flex items-center gap-1 text-amber-400"><span class="w-2 h-2 rounded-full bg-amber-400"></span> BCV</span>
+                    </div>
+                </div>
+                <div class="overflow-x-auto max-h-72">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="border-b border-slate-800 text-[11px] uppercase text-slate-400 bg-slate-950/60">
+                                <th class="py-2.5 px-3">Hora</th>
+                                <th class="py-2.5 px-3">Unidad</th>
+                                <th class="py-2.5 px-3">Operación / Contraparte</th>
+                                <th class="py-2.5 px-3 text-right">Monto Divisas</th>
+                                <th class="py-2.5 px-3 text-right">Tasa / TC</th>
+                                <th class="py-2.5 px-3 text-right">Contravalor (Bs.)</th>
+                                <th class="py-2.5 px-3">Liquidación</th>
+                            </tr>
+                        </thead>
+                        <tbody id="blotterBody" class="divide-y divide-slate-800/60 text-xs font-mono">
+                            <tr>
+                                <td colspan="7" class="py-8 text-center text-slate-500 font-sans">
+                                    Aún no se han ejecutado operaciones en la jornada. Usa los paneles superiores o pulsa <strong>"Caso Compendio"</strong> para simular la jornada completa.
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Interactive Academic & Interbank Stress Panel (4 Cols) -->
+            <div class="lg:col-span-4 bg-terminal-panel border border-slate-800 rounded-2xl p-4 flex flex-col justify-between space-y-4">
+                <div>
+                    <div class="flex items-center justify-between mb-2">
+                        <h3 class="font-bold text-sm text-white">Escenarios de Simulación en Clase</h3>
+                        <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-purple-500/20 text-purple-300 border border-purple-500/30">LABORATORIO</span>
+                    </div>
+                    <p class="text-xs text-slate-400 mb-3">
+                        Selecciona un escenario práctico basado en el compendio para observar cómo reaccionan ambas mesas:
+                    </p>
+                    <div class="space-y-2">
+                        <button onclick="runScenario('corporate_export')" class="w-full text-left p-2.5 rounded-xl bg-terminal-card hover:bg-slate-800 border border-slate-700/80 transition group">
+                            <div class="flex justify-between items-center">
+                                <span class="text-xs font-semibold text-cyan-300 group-hover:text-cyan-200">1. Liquidación Corporación S.A.C.A.</span>
+                                <span class="text-[10px] font-mono text-slate-400">+USD 2.5M</span>
+                            </div>
+                            <p class="text-[11px] text-slate-400 mt-0.5">F.V.I. vende divisas a 947,29 Bs.; Mesa de Dinero drena Bs. 2.368M de reservas.</p>
+                        </button>
+
+                        <button onclick="runScenario('encaje_squeeze')" class="w-full text-left p-2.5 rounded-xl bg-terminal-card hover:bg-slate-800 border border-slate-700/80 transition group">
+                            <div class="flex justify-between items-center">
+                                <span class="text-xs font-semibold text-emerald-300 group-hover:text-emerald-200">2. Estrés de Encaje Legal (73%)</span>
+                                <span class="text-[10px] font-mono text-rose-400">Déficit Bs.</span>
+                            </div>
+                            <p class="text-[11px] text-slate-400 mt-0.5">Compra masiva de divisas deja al banco sin encaje; requiere Overnight o Repo.</p>
+                        </button>
+
+                        <button onclick="runScenario('margin_crash')" class="w-full text-left p-2.5 rounded-xl bg-terminal-card hover:bg-slate-800 border border-slate-700/80 transition group">
+                            <div class="flex justify-between items-center">
+                                <span class="text-xs font-semibold text-blue-300 group-hover:text-blue-200">3. Caída Bursátil & Margin Call</span>
+                                <span class="text-[10px] font-mono text-amber-400">BVC -26%</span>
+                            </div>
+                            <p class="text-[11px] text-slate-400 mt-0.5">Acciones F.V.I. en prenda en C.V.V. caen de 95 a 70 Bs., activando llamada de margen.</p>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Quick Glossary Footer -->
+                <div class="pt-3 border-t border-slate-800 flex items-center justify-between text-[11px] text-slate-400">
+                    <span>Marco: LMV (G.O. 6.211) • Res. 19-05-01</span>
+                    <button onclick="openAcademicModal('matriz')" class="text-blue-400 hover:underline font-medium">Ver Matriz Integradora →</button>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        // =========================================================================
+        // ESTADO GLOBAL DE LA TESORERÍA BANCARIA (CALIBRADO A TCN REAL ACTUAL)
+        // =========================================================================
+        const state = {
+            vesBalance: 5500000000,      // Liquidez disponible / Reservas en BCV (Bs. 5.500 Millones)
+            obligationsNet: 6500000000,  // Obligaciones netas sujetas a encaje (Bs. 6.500 Millones)
+            encajeRatio: 0.73,           // 73% Encaje Legal BCV
+            usdPosition: 1500000,        // Posición Cambiaria Neta en USD (+ Larga / - Corta)
+            usdLimit: 4000000,           // Límite prudencial de posición abierta (± USD 4M)
+            tcPrev: 937.3539,            // Tipo de cambio oficial BCV actual (T-1)
+            overnightRate: 54.25,        // Tasa de interés interbancaria overnight (%)
+            fviShares: 3075755,          // Acciones F.V.I. S.A.C.A. en prenda en C.V.V. (Caso p. 18)
+            fviPrice: 95.00,             // Precio cotización BVC actualizado (Bs.)
+            repoPrincipal: 230000000,    // Monto financiado respaldado por colateral S.A.C.A.
+            minAforo: 1.10,              // Aforo mínimo de mantenimiento (110%)
+            fxTrades: [],                // Operaciones de Mesa de Cambio para el cálculo ponderado 1:00 PM
+            blotter: [],                 // Historial unificado de ambas mesas
+            phaseIndex: 0,               // Fase de la jornada (0 a 3)
+            pedagogicalMode: true
+        };
+
+        const phases = [
+            { time: "09:30 AM", name: "Fase 1: Negociación Clientes (08:30 - 11:30)", tip: "Fase 1: Las mesas pactan libremente con empresas (ej. S.A.C.A., importadores, exportadores) sin necesidad de calce previo estricto." },
+            { time: "11:45 AM", name: "Fase 2: Mercado Interbancario OTC (11:30 - 12:30)", tip: "Fase 2: Los bancos con posición larga (exceso de divisas) venden bilateralmente (OTC) a bancos con posición corta para evitar descalces." },
+            { time: "12:40 PM", name: "Fase 3: Intervención Cambiaria BCV (12:30 - 12:50)", tip: "Fase 3: El BCV inyecta divisas de sus reservas (intervención no esterilizada), absorbiendo bolívares de la banca para frenar presiones cambiarias." },
+            { time: "01:00 PM", name: "Fase 4: Reporte Irrevocable & TC Oficial BCV", tip: "Fase 4: A la 1:00 p.m. los bancos transmiten sus reportes definitivos. El BCV calcula el promedio ponderado ∑(Bs.) / ∑(USD)." }
+        ];
+
+        // =========================================================================
+        // FORMATEADORES NUMÉRICOS (ESTÁNDAR FINANCIERO VENEZOLANO)
+        // =========================================================================
+        function formatVES(num) {
+            return "Bs. " + num.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        }
+        function formatVESCompact(num) {
+            return (num / 1000000).toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + "M";
+        }
+        function formatUSD(num) {
+            const sign = num > 0 ? "+" : "";
+            return "USD " + sign + num.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        }
+        function formatTC(num) {
+            return num.toLocaleString('es-VE', { minimumFractionDigits: 4, maximumFractionDigits: 4 });
+        }
+
+        // =========================================================================
+        // SINCRONIZACIÓN BIDIRECCIONAL DE INPUTS MANUALES (USD <-> TCN <-> BS.)
+        // =========================================================================
+        function getLiveWeightedTc() {
+            let totalUsd = 0, totalVes = 0;
+            state.fxTrades.forEach(t => { totalUsd += t.usd; totalVes += t.ves; });
+            return totalUsd > 0 ? (totalVes / totalUsd) : state.tcPrev;
+        }
+
+        function updateBaseTcPrev(val) {
+            const parsed = parseFloat(val);
+            if (!isNaN(parsed) && parsed > 0) {
+                state.tcPrev = parsed;
+                document.getElementById('bcvLoteRate').value = parsed.toFixed(2);
+                updateDefaultFxRate();
+                updateUI();
+                showToast("TCN Base Actualizado", `La tasa oficial de referencia previa (T-1) se estableció en ${formatTC(parsed)} Bs./USD.`, "info");
+            }
+        }
+
+        function syncFxFromUsd() {
+            const usd = parseFloat(document.getElementById('fxAmountUsd').value) || 0;
+            const tc = parseFloat(document.getElementById('fxRateInput').value) || 0;
+            const ves = usd * tc;
+            document.getElementById('fxAmountVes').value = ves.toFixed(2);
+            updateIgtfPreview(ves);
+        }
+
+        function syncFxFromRate() {
+            const usd = parseFloat(document.getElementById('fxAmountUsd').value) || 0;
+            const tc = parseFloat(document.getElementById('fxRateInput').value) || 0;
+            const ves = usd * tc;
+            document.getElementById('fxAmountVes').value = ves.toFixed(2);
+            updateIgtfPreview(ves);
+        }
+
+        function syncFxFromVes() {
+            const ves = parseFloat(document.getElementById('fxAmountVes').value) || 0;
+            const tc = parseFloat(document.getElementById('fxRateInput').value) || 1;
+            const usd = tc > 0 ? (ves / tc) : 0;
+            document.getElementById('fxAmountUsd').value = usd.toFixed(2);
+            updateIgtfPreview(ves);
+        }
+
+        function updateIgtfPreview(vesAmount) {
+            const igtf = vesAmount * 0.03;
+            document.getElementById('fxIgtfPreview').textContent = formatVES(igtf);
+        }
+
+        function syncMoneyMarketPreview() {
+            const ves = parseFloat(document.getElementById('mmAmount').value) || 0;
+            const tc = getLiveWeightedTc();
+            const usdEq = tc > 0 ? (ves / tc) : 0;
+            document.getElementById('mmUsdEquivalentPreview').textContent = "USD " + usdEq.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        }
+        function formatVESCompact(num) {
+            return (num / 1000000).toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + "M";
+        }
+        function formatUSD(num) {
+            const sign = num > 0 ? "+" : "";
+            return "USD " + sign + num.toLocaleString('es-VE', { minimumFractionDigits: 0, maximumFractionDigits: 0 });
+        }
+        function formatTC(num) {
+            return num.toLocaleString('es-VE', { minimumFractionDigits: 4, maximumFractionDigits: 4 });
+        }
+
+        // =========================================================================
+        // SISTEMA DE NOTIFICACIONES (SIN ALERT())
+        // =========================================================================
+        function showToast(title, message, type = 'info') {
+            const container = document.getElementById('toastContainer');
+            const colors = {
+                info: 'border-blue-500/50 bg-slate-900/95 text-blue-200',
+                success: 'border-emerald-500/50 bg-slate-900/95 text-emerald-200',
+                warning: 'border-amber-500/50 bg-slate-900/95 text-amber-200',
+                danger: 'border-rose-500/50 bg-slate-900/95 text-rose-200'
+            };
+            const toast = document.createElement('div');
+            toast.className = `pointer-events-auto p-3.5 rounded-xl border shadow-2xl backdrop-blur-md transition-all duration-300 transform translate-y-0 ${colors[type] || colors.info}`;
+            toast.innerHTML = `
+                <div class="flex justify-between items-start gap-2">
+                    <strong class="text-xs font-bold uppercase tracking-wider">${title}</strong>
+                    <button onclick="this.parentElement.parentElement.remove()" class="text-slate-400 hover:text-white text-xs">✕</button>
+                </div>
+                <p class="text-xs text-slate-300 mt-1 leading-relaxed">${message}</p>
+            `;
+            container.appendChild(toast);
+            setTimeout(() => {
+                if (toast.parentElement) toast.remove();
+            }, 6000);
+        }
+
+        // =========================================================================
+        // ACTUALIZACIÓN DE INTERFAZ Y CÁLCULOS FINANCIEROS
+        // =========================================================================
+        function updateUI() {
+            // 1. Mesa de Dinero & Encaje
+            const requiredReserve = state.obligationsNet * state.encajeRatio;
+            const surplus = state.vesBalance - requiredReserve;
+
+            document.getElementById('kpiVesBalance').textContent = formatVES(state.vesBalance);
+            document.getElementById('mmObligations').textContent = formatVESCompact(state.obligationsNet);
+            document.getElementById('mmRequiredReserve').textContent = formatVESCompact(requiredReserve);
+            document.getElementById('mmActualReserve').textContent = formatVESCompact(state.vesBalance);
+
+            const surplusEl = document.getElementById('kpiEncajeSurplus');
+            const statusBadge = document.getElementById('encajeStatusBadge');
+            const progressBar = document.getElementById('encajeProgressBar');
+
+            if (surplus >= 0) {
+                surplusEl.textContent = "+" + formatVES(surplus);
+                surplusEl.className = "font-mono font-semibold text-emerald-400 tabular-nums";
+                statusBadge.textContent = "CUBIERTO";
+                statusBadge.className = "text-[11px] font-mono px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-400 font-bold";
+                progressBar.className = "bg-emerald-500 h-full transition-all duration-500";
+                progressBar.style.width = Math.min(100, (state.vesBalance / (requiredReserve * 1.3)) * 100) + "%";
+            } else {
+                surplusEl.textContent = formatVES(surplus) + " (DÉFICIT)";
+                surplusEl.className = "font-mono font-semibold text-rose-400 tabular-nums";
+                statusBadge.textContent = "DÉFICIT ENCAJE";
+                statusBadge.className = "text-[11px] font-mono px-2 py-0.5 rounded bg-rose-500/20 text-rose-400 font-bold animate-pulse";
+                progressBar.className = "bg-rose-500 h-full transition-all duration-500";
+                progressBar.style.width = Math.max(15, (state.vesBalance / requiredReserve) * 100) + "%";
+            }
+
+            // 2. Mesa de Cambio & Posición Neta
+            const posEl = document.getElementById('kpiUsdPosition');
+            const posBadge = document.getElementById('badgePositionType');
+            const fxBar = document.getElementById('fxPositionBar');
+
+            posEl.textContent = formatUSD(state.usdPosition);
+            if (state.usdPosition > 0) {
+                posBadge.textContent = state.usdPosition > state.usdLimit ? "EXCESO POS. LARGA" : "LARGA (LONG)";
+                posBadge.className = state.usdPosition > state.usdLimit
+                    ? "px-2 py-1 rounded text-[11px] font-mono font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40"
+                    : "px-2 py-1 rounded text-[11px] font-mono font-bold bg-cyan-500/20 text-cyan-300 border border-cyan-500/40";
+            } else if (state.usdPosition < 0) {
+                posBadge.textContent = Math.abs(state.usdPosition) > state.usdLimit ? "EXCESO POS. CORTA" : "CORTA (SHORT)";
+                posBadge.className = "px-2 py-1 rounded text-[11px] font-mono font-bold bg-rose-500/20 text-rose-300 border border-rose-500/40";
+            } else {
+                posBadge.textContent = "CUADRADA (FLAT)";
+                posBadge.className = "px-2 py-1 rounded text-[11px] font-mono font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40";
+            }
+            const pctPos = Math.min(100, Math.max(5, ((state.usdPosition + state.usdLimit) / (state.usdLimit * 2)) * 100));
+            fxBar.style.width = pctPos + "%";
+
+            // 3. Cálculo Ponderado BCV (1:00 PM)
+            let totalUsd = 0;
+            let totalVes = 0;
+            state.fxTrades.forEach(t => {
+                totalUsd += t.usd;
+                totalVes += t.ves;
+            });
+
+            const weightedTc = totalUsd > 0 ? (totalVes / totalUsd) : state.tcPrev;
+            const deltaPct = ((weightedTc - state.tcPrev) / state.tcPrev) * 100;
+
+            document.getElementById('tickerTcLive').textContent = formatTC(weightedTc) + " Bs./USD";
+            document.getElementById('tickerTcDelta').textContent = (deltaPct >= 0 ? "+" : "") + deltaPct.toFixed(2) + "%";
+            document.getElementById('kpiTotalVolumeUsd').textContent = "USD " + totalUsd.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            document.getElementById('kpiTotalVolumeVes').textContent = formatVES(totalVes);
+            document.getElementById('bcvFormulaLive').textContent = `${formatVESCompact(totalVes)} / ${(totalUsd/1000000).toFixed(2)}M = ${formatTC(weightedTc)} Bs.`;
+
+            // Actualizar Bid / Ask dinámicos alrededor del TC ponderado (spread bancario realista ~1.05% compra / ~4.8% venta)
+            document.getElementById('fxBidRate').textContent = formatTC(weightedTc * 1.0106);
+            document.getElementById('fxAskRate').textContent = formatTC(weightedTc * 1.0482);
+
+            // Actualizar equivalencia en Mesa de Dinero
+            syncMoneyMarketPreview();
+
+            // 4. Colateral S.A.C.A.
+            updateCollateralDisplay();
+
+            // 5. Renderizar Blotter
+            renderBlotter();
+        }
+
+        // =========================================================================
+        // OPERACIONES DE MESA DE DINERO
+        // =========================================================================
+        function executeMoneyMarketOp() {
+            const instrument = document.getElementById('mmInstrument').value;
+            const amount = parseFloat(document.getElementById('mmAmount').value);
+            const counterparty = document.getElementById('mmClientName').value.trim() || "Contraparte Corporativa";
+            const rate = parseFloat(document.getElementById('mmRateInput').value);
+
+            if (isNaN(amount) || amount <= 0) {
+                showToast("Monto inválido", "Ingresa un monto positivo en bolívares.", "danger");
+                return;
+            }
+
+            let desc = "";
+            let settlement = "Cuentas Reserva BCV";
+
+            if (instrument === "overnight_borrow") {
+                state.vesBalance += amount;
+                state.obligationsNet += amount * 0.5;
+                desc = `Captación Overnight (${counterparty} • ${rate}%)`;
+                showToast("Liquidez Captada", `Ingresaron ${formatVES(amount)} a la cuenta de reservas en el BCV para cubrir encaje.`, "success");
+            } else if (instrument === "overnight_lend") {
+                if (amount > state.vesBalance) {
+                    showToast("Fondos Insuficientes", "No dispones de suficiente liquidez en bolívares para colocar ese monto.", "danger");
+                    return;
+                }
+                state.vesBalance -= amount;
+                desc = `Colocación Overnight (${counterparty} • ${rate}%)`;
+                showToast("Excedente Colocado", `Se colocaron ${formatVES(amount)} en el mercado interbancario a ${rate}% TNA.`, "info");
+            } else if (instrument === "repo_saca") {
+                state.vesBalance += amount;
+                desc = `Reporto (Repo) S.A.C.A. (${counterparty})`;
+                settlement = "DvP • Custodia C.V.V.";
+                showToast("Reporto Ejecutado", `Fondeo obtenido por ${formatVES(amount)} respaldado con acciones S.A.C.A. en C.V.V.`, "success");
+            } else if (instrument === "papel_comercial") {
+                if (amount > state.vesBalance) {
+                    showToast("Fondos Insuficientes", "Liquidez insuficiente en Mesa de Dinero para suscribir papeles comerciales.", "danger");
+                    return;
+                }
+                state.vesBalance -= amount;
+                desc = `Compra Papel Comercial (${counterparty})`;
+                settlement = "SUNAVAL / C.V.V.";
+                showToast("Inversión en Cartera", `Suscritos ${formatVES(amount)} en papeles comerciales a corto plazo.`, "info");
+            }
+
+            addBlotterEntry("MESA DINERO", desc, 0, rate.toFixed(2) + "%", amount, settlement);
+            updateUI();
+        }
+
+        // =========================================================================
+        // OPERACIONES DE MESA DE CAMBIO (RES. BCV 19-05-01)
+        // =========================================================================
+        function updateDefaultFxRate() {
+            const side = document.getElementById('fxSide').value;
+            const rateInput = document.getElementById('fxRateInput');
+            const liveTc = getLiveWeightedTc();
+            if (side === 'buy_client' || side === 'interbank_buy') {
+                rateInput.value = (liveTc * 1.0106).toFixed(4);
+            } else {
+                rateInput.value = (liveTc * 1.0482).toFixed(4);
+            }
+            syncFxFromUsd();
+        }
+
+        function executeFxOp() {
+            const side = document.getElementById('fxSide').value;
+            const usd = parseFloat(document.getElementById('fxAmountUsd').value);
+            const tc = parseFloat(document.getElementById('fxRateInput').value);
+            const company = document.getElementById('fxCompanyName').value.trim() || "Cliente Corporativo";
+            const compliance = document.getElementById('fxComplianceCheck').value;
+
+            // Validación Art. 6 Res. 19-05-01 (Prevención LC/FT/FPADM)
+            if (compliance === 'unverified') {
+                showToast("Bloqueo Cumplimiento (Art. 6 Res. 19-05-01)", "Operación rechazada: Ningún cliente puede ingresar posturas sin debida diligencia y justificación del origen de fondos.", "danger");
+                return;
+            }
+
+            if (isNaN(usd) || usd <= 0 || isNaN(tc) || tc <= 0) {
+                showToast("Datos Inválidos", "Verifica el monto en divisas y el tipo de cambio pactado.", "danger");
+                return;
+            }
+
+            const vesEquivalent = usd * tc;
+            let desc = "";
+
+            if (side === 'buy_client' || side === 'interbank_buy') {
+                // El banco COMPRA USD -> Aumenta posición USD, pero MESA DE DINERO entrega VES
+                if (state.vesBalance < vesEquivalent) {
+                    showToast("Descalce de Liquidez en Mesa de Dinero", `Necesitas ${formatVES(vesEquivalent)} para pagar estas divisas. Capta fondos en la Mesa de Dinero primero.`, "danger");
+                    return;
+                }
+                state.usdPosition += usd;
+                state.vesBalance -= vesEquivalent;
+                desc = side === 'buy_client' ? `Compra USD a ${company}` : `Compra Interbancaria OTC (${company})`;
+                animateTreasuryBridge('mmToFx', vesEquivalent);
+                showToast("Pacto Cerrado (Compra USD)", `Mesa de Cambio adquirió USD ${usd.toLocaleString('es-VE', {minimumFractionDigits: 2})}. Mesa de Dinero drenó ${formatVES(vesEquivalent)}.`, "info");
+            } else {
+                // El banco VENDE USD -> Disminuye posición USD, y MESA DE DINERO recibe VES
+                state.usdPosition -= usd;
+                state.vesBalance += vesEquivalent;
+                desc = side === 'sell_client' ? `Venta USD a ${company}` : `Venta Interbancaria OTC (${company})`;
+                animateTreasuryBridge('fxToMm', vesEquivalent);
+                showToast("Pacto Cerrado (Venta USD)", `Mesa de Cambio vendió USD ${usd.toLocaleString('es-VE', {minimumFractionDigits: 2})}. Retornaron ${formatVES(vesEquivalent)} a Mesa de Dinero.`, "success");
+            }
+
+            // Registrar en el pool ponderado del BCV
+            state.fxTrades.push({ usd, tc, ves: vesEquivalent, source: desc });
+            addBlotterEntry("MESA CAMBIO", desc, usd, formatTC(tc) + " Bs.", vesEquivalent, "DvP • Custodia NAC");
+            updateUI();
+        }
+
+        function animateTreasuryBridge(direction, amountVes) {
+            const boxMmToFx = document.getElementById('flowMmToFx');
+            const boxFxToMm = document.getElementById('flowFxToMm');
+            boxMmToFx.classList.remove('flow-active', 'ring-2', 'ring-emerald-400');
+            boxFxToMm.classList.remove('flow-active', 'ring-2', 'ring-cyan-400');
+
+            if (direction === 'mmToFx') {
+                document.getElementById('lastVesToFxAmount').textContent = "-" + formatVES(amountVes);
+                boxMmToFx.classList.add('flow-active', 'ring-2', 'ring-emerald-400');
+            } else {
+                document.getElementById('lastFxToVesAmount').textContent = "+" + formatVES(amountVes);
+                boxFxToMm.classList.add('flow-active', 'ring-2', 'ring-cyan-400');
+            }
+        }
+
+        // =========================================================================
+        // INTERVENCIÓN CAMBIARIA BCV & REPORTE 1:00 PM
+        // =========================================================================
+        function triggerBcvIntervention() {
+            const loteUsd = parseFloat(document.getElementById('bcvLoteUsd').value) || 1500000;
+            const tcBcv = parseFloat(document.getElementById('bcvLoteRate').value) || state.tcPrev;
+            const vesAbsorbed = loteUsd * tcBcv;
+
+            if (loteUsd <= 0 || tcBcv <= 0) {
+                showToast("Parámetros Inválidos", "Ingresa un lote USD y una tasa BCV válidos.", "danger");
+                return;
+            }
+
+            if (state.vesBalance < vesAbsorbed) {
+                showToast("Sin Reservas para Intervención", `Requieres ${formatVES(vesAbsorbed)} en reservas BCV para absorber el lote de intervención.`, "warning");
+                return;
+            }
+
+            state.vesBalance -= vesAbsorbed;
+            state.usdPosition += loteUsd;
+            state.fxTrades.push({ usd: loteUsd, tc: tcBcv, ves: vesAbsorbed, source: "Intervención Cambiaria BCV" });
+
+            animateTreasuryBridge('mmToFx', vesAbsorbed);
+            addBlotterEntry("BCV INTERV.", "Intervención Cambiaria No Esterilizada", loteUsd, formatTC(tcBcv) + " Bs.", vesAbsorbed, "Débito Reserva BCV");
+            showToast("Intervención BCV Ejecutada", `BCV vendió USD ${loteUsd.toLocaleString('es-VE')} a ${formatTC(tcBcv)} Bs. Absorbió ${formatVES(vesAbsorbed)} contrayendo la base monetaria.`, "warning");
+            updateUI();
+        }
+
+        function publishBcvOfficialRate() {
+            if (state.fxTrades.length === 0) {
+                showToast("Sin Operaciones", "Ejecuta operaciones cambiarias antes de transmitir el reporte de la 1:00 p.m.", "warning");
+                return;
+            }
+            let totalUsd = 0, totalVes = 0;
+            state.fxTrades.forEach(t => { totalUsd += t.usd; totalVes += t.ves; });
+            const officialRate = totalVes / totalUsd;
+
+            state.phaseIndex = 3;
+            updatePhaseDisplay();
+            showToast("Reporte Irrevocable Transmitido (1:00 PM)", `Tipo de Cambio Oficial de Referencia BCV fijado en ${formatTC(officialRate)} Bs./USD (Art. 9 Convenio Cambiario N° 1).`, "success");
+        }
+
+        // =========================================================================
+        // VALUACIÓN AL MERCADO (MARK-TO-MARKET) COLATERAL S.A.C.A.
+        // =========================================================================
+        function updateCollateralMTM(newPrice) {
+            state.fviPrice = parseFloat(newPrice);
+            document.getElementById('fviPriceDisplay').textContent = state.fviPrice.toFixed(2).replace('.', ',') + " Bs.";
+            document.getElementById('tickerFviPrice').textContent = state.fviPrice.toFixed(2).replace('.', ',') + " Bs.";
+            updateCollateralDisplay();
+        }
+
+        function updateCollateralDisplay() {
+            const marketVal = state.fviShares * state.fviPrice;
+            const aforo = marketVal / state.repoPrincipal;
+            const aforoPct = (aforo * 100).toFixed(1);
+
+            document.getElementById('kpiCollateralValue').textContent = formatVES(marketVal);
+            const badge = document.getElementById('badgeMarginStatus');
+            const alertText = document.getElementById('kpiMarginCallAlert');
+            const bar = document.getElementById('collateralProgressBar');
+            const marginBox = document.getElementById('marginCallBox');
+
+            badge.textContent = `AFORO ${aforoPct}%`;
+            bar.style.width = Math.min(100, (aforo / 1.5) * 100) + "%";
+
+            if (aforo < state.minAforo) {
+                badge.className = "px-2 py-1 rounded text-[11px] font-mono font-bold bg-rose-500/20 text-rose-300 border border-rose-500/40 animate-pulse";
+                alertText.textContent = "MARGIN CALL ACTIVO";
+                alertText.className = "font-mono text-rose-400 font-bold";
+                bar.className = "bg-rose-500 h-full transition-all duration-300";
+                marginBox.classList.remove('hidden');
+            } else {
+                badge.className = "px-2 py-1 rounded text-[11px] font-mono font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40";
+                alertText.textContent = "Cobertura Óptima";
+                alertText.className = "font-mono text-emerald-400";
+                bar.className = "bg-blue-500 h-full transition-all duration-300";
+                marginBox.classList.add('hidden');
+            }
+        }
+
+        function resolveMarginCall() {
+            const marketVal = state.fviShares * state.fviPrice;
+            const requiredVal = state.repoPrincipal * 1.20;
+            const deficit = requiredVal - marketVal;
+
+            state.repoPrincipal = Math.max(100000000, state.repoPrincipal - deficit);
+            state.vesBalance += deficit;
+            addBlotterEntry("MESA DINERO", "Ejecución Cláusula Set-Off / Reposición Margen S.A.C.A.", 0, "Aforo 120%", deficit, "Débito Cuenta Cliente");
+            showToast("Llamada de Margen Cubierta (Set-Off)", `Se debitaron ${formatVES(deficit)} de la cuenta operativa del cliente para restaurar el aforo al 120%.`, "success");
+            updateUI();
+        }
+
+        // =========================================================================
+        // LIBRO DE ÓRDENES (BLOTTER) & ESCENARIOS DE CLASE
+        // =========================================================================
+        function addBlotterEntry(desk, operation, usd, rate, ves, settlement) {
+            const now = phases[state.phaseIndex].time;
+            state.blotter.unshift({ time: now, desk, operation, usd, rate, ves, settlement });
+            document.getElementById('blotterCount').textContent = `${state.blotter.length} ops`;
+        }
+
+        function renderBlotter() {
+            const tbody = document.getElementById('blotterBody');
+            if (state.blotter.length === 0) return;
+
+            tbody.innerHTML = state.blotter.map(row => {
+                let badgeClass = "bg-emerald-500/15 text-emerald-400 border-emerald-500/30";
+                if (row.desk === "MESA CAMBIO") badgeClass = "bg-cyan-500/15 text-cyan-400 border-cyan-500/30";
+                if (row.desk === "BCV INTERV.") badgeClass = "bg-amber-500/15 text-amber-400 border-amber-500/30";
+
+                return `
+                    <tr class="hover:bg-slate-800/40 transition">
+                        <td class="py-2.5 px-3 text-slate-400">${row.time}</td>
+                        <td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded text-[10px] font-bold border ${badgeClass}">${row.desk}</span></td>
+                        <td class="py-2.5 px-3 font-sans text-slate-200 font-medium">${row.operation}</td>
+                        <td class="py-2.5 px-3 text-right text-cyan-300 tabular-nums">${row.usd > 0 ? "USD " + row.usd.toLocaleString('es-VE', {minimumFractionDigits: 2}) : "—"}</td>
+                        <td class="py-2.5 px-3 text-right text-slate-300 tabular-nums">${row.rate}</td>
+                        <td class="py-2.5 px-3 text-right text-white font-semibold tabular-nums">${formatVES(row.ves)}</td>
+                        <td class="py-2.5 px-3 font-sans text-[11px] text-slate-400">${row.settlement}</td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function loadCompendioCase() {
+            resetSimulation(true);
+            // Carga la estructura de la jornada de las páginas 19-21 escalada al TCN actual (~937,35 Bs./USD)
+            state.vesBalance = 7500000000;
+            state.usdPosition = 0;
+
+            const base = state.tcPrev;
+            const ops = [
+                { desk: "MESA CAMBIO", op: "Compra a Fondo de Valores Inmobiliarios, S.A.C.A.", usd: 3000000, tc: +(base * 1.005).toFixed(4), sett: "DvP • Custodia NAC" },
+                { desk: "MESA CAMBIO", op: "Compra a Clientes Retail (Menudeo)", usd: 1000000, tc: +(base * 1.001).toFixed(4), sett: "Taquilla / Electrónica" },
+                { desk: "MESA CAMBIO", op: "Ventas a Importadores Corporativos", usd: 1500000, tc: +(base * 1.038).toFixed(4), sett: "Débito Cta. Corriente" },
+                { desk: "MESA CAMBIO", op: "Pacto Interbancario OTC (Banco A → Banco B)", usd: 2000000, tc: +(base * 1.022).toFixed(4), sett: "Netting & DvP BCV" },
+                { desk: "BCV INTERV.", op: "Intervención Cambiaria BCV (Lote Sistema)", usd: 1500000, tc: +base.toFixed(4), sett: "Reserva BCV (No Esterilizada)" }
+            ];
+
+            ops.forEach(o => {
+                const ves = o.usd * o.tc;
+                state.fxTrades.push({ usd: o.usd, tc: o.tc, ves, source: o.op });
+                addBlotterEntry(o.desk, o.op, o.usd, formatTC(o.tc) + " Bs.", ves, o.sett);
+            });
+
+            state.usdPosition = 500000;
+            state.vesBalance = 5610250000;
+            state.phaseIndex = 3;
+            updatePhaseDisplay();
+            updateUI();
+            showToast("Caso del Compendio Cargado (TCN Actual)", "Simulación completa de la jornada interbancaria calibrada a la tasa oficial vigente cargada con éxito.", "success");
+        }
+
+        function runScenario(type) {
+            if (type === 'corporate_export') {
+                document.getElementById('fxSide').value = 'buy_client';
+                document.getElementById('fxCompanyName').value = 'Fondo de Valores Inmobiliarios, S.A.C.A.';
+                document.getElementById('fxAmountUsd').value = '2500000';
+                document.getElementById('fxRateInput').value = (state.tcPrev * 1.0106).toFixed(4);
+                syncFxFromUsd();
+                executeFxOp();
+            } else if (type === 'encaje_squeeze') {
+                state.vesBalance = 4450000000; // Por debajo de 4.745M requeridos
+                updateUI();
+                showToast("Alerta de Encaje Legal", "El banco cayó en déficit de encaje (-Bs. 295M). Usa la Mesa de Dinero para captar un Préstamo Overnight o ejecutar un Reporto.", "warning");
+            } else if (type === 'margin_crash') {
+                document.getElementById('fviPriceSlider').value = '70.00';
+                updateCollateralMTM('70.00');
+                showToast("Caída de Cotización en BVC", "Las acciones F.V.I. S.A.C.A. bajaron a 70,00 Bs. El aforo cayó al 93,6%, activando una Llamada de Margen.", "danger");
+            }
+        }
+
+        function advanceJornadaPhase() {
+            state.phaseIndex = (state.phaseIndex + 1) % phases.length;
+            updatePhaseDisplay();
+        }
+
+        function updatePhaseDisplay() {
+            const p = phases[state.phaseIndex];
+            document.getElementById('simClock').textContent = p.time;
+            document.getElementById('marketPhaseLabel').textContent = p.name;
+            document.getElementById('pedagogicalTipText').textContent = p.tip;
+        }
+
+        function togglePedagogicalMode() {
+            state.pedagogicalMode = !state.pedagogicalMode;
+            const banner = document.getElementById('pedagogicalBanner');
+            const label = document.getElementById('docenteStatus');
+            if (state.pedagogicalMode) {
+                banner.classList.remove('hidden');
+                label.textContent = "ACTIVO";
+            } else {
+                banner.classList.add('hidden');
+                label.textContent = "OCULTO";
+            }
+        }
+
+        function resetSimulation(silent = false) {
+            state.vesBalance = 5500000000;
+            state.obligationsNet = 6500000000;
+            state.usdPosition = 1500000;
+            state.fviPrice = 95.00;
+            state.repoPrincipal = 230000000;
+            state.fxTrades = [];
+            state.blotter = [];
+            state.phaseIndex = 0;
+            document.getElementById('fviPriceSlider').value = '95.00';
+            document.getElementById('blotterCount').textContent = "0 ops";
+            document.getElementById('blotterBody').innerHTML = `
+                <tr><td colspan="7" class="py-8 text-center text-slate-500 font-sans">Jornada reiniciada. Ingresa órdenes manuales en Bs. o USD en ambas mesas.</td></tr>
+            `;
+            updateDefaultFxRate();
+            updatePhaseDisplay();
+            updateUI();
+            if (!silent) showToast("Simulador Reiniciado", "Balances iniciales restaurados a valores vigentes.", "info");
+        }
+
+        // =========================================================================
+        // CONTENIDO ACADÉMICO INTERACTIVO (EXTRAÍDO DEL COMPENDIO)
+        // =========================================================================
+        const academicTopics = {
+            diferencias: {
+                title: "Diferenciación Funcional: Mesa de Dinero vs. Mesa de Cambio",
+                html: `
+                    <p>Aunque ambas unidades operan coordinadamente bajo la dirección de la <strong>Tesorería Bancaria</strong>, cumplen roles técnicos diferenciados:</p>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 my-3">
+                        <div class="p-4 rounded-xl bg-emerald-950/30 border border-emerald-500/30">
+                            <h4 class="font-bold text-emerald-400 mb-2">Mesa de Dinero (Mercado Monetario)</h4>
+                            <ul class="list-disc pl-4 space-y-1 text-xs">
+                                <li><strong>Objeto:</strong> Intermediación y calce de liquidez a muy corto plazo en bolívares (<em>overnight</em>).</li>
+                                <li><strong>Función crítica:</strong> Administrar la posición de <strong>encaje legal</strong> exigida por el BCV.</li>
+                                <li><strong>Instrumentos:</strong> Préstamos interbancarios, reportos (repos), papeles comerciales, letras del tesoro y certificados de depósito.</li>
+                            </ul>
+                        </div>
+                        <div class="p-4 rounded-xl bg-cyan-950/30 border border-cyan-500/30">
+                            <h4 class="font-bold text-cyan-400 mb-2">Mesa de Cambio (Mercado de Divisas)</h4>
+                            <ul class="list-disc pl-4 space-y-1 text-xs">
+                                <li><strong>Objeto:</strong> Compra, venta y arbitraje de monedas extranjeras de libre convertibilidad (USD/EUR).</li>
+                                <li><strong>Marco legal:</strong> Convenio Cambiario N° 1 y Resolución BCV N° 19-05-01 (G.O. 41.624).</li>
+                                <li><strong>Dinámica:</strong> Negociación libre sin calce estricto previo, tanto con clientes como interbancaria OTC.</li>
+                            </ul>
+                        </div>
+                    </div>
+                    <div class="p-3.5 rounded-xl bg-blue-500/10 border border-blue-500/30 text-xs">
+                        <strong>Interfaz de Tesorería:</strong> La Mesa de Dinero suministra los bolívares necesarios para que la Mesa de Cambio liquide las compras de divisas, mientras que los bolívares generados por ventas de moneda extranjera regresan a la Mesa de Dinero para su colocación interbancaria o cumplimiento del encaje.
+                    </div>
+                `
+            },
+            mesaDinero: {
+                title: "Operativa e Instrumentos de la Mesa de Dinero",
+                html: `
+                    <p>En el mercado de dinero se transan activos de deuda a corto plazo (&lt; 1 año), caracterizados por alta liquidez y bajo riesgo crediticio:</p>
+                    <ul class="list-disc pl-5 space-y-2 text-xs">
+                        <li><strong>Préstamos Interbancarios (Overnight):</strong> Transferencias de reservas a un día para cubrir requerimientos de encaje legal en el BCV.</li>
+                        <li><strong>Acuerdos de Recompra (Repos / Reportos):</strong> Préstamos garantizados donde una parte vende títulos de deuda o acciones bursátiles (colateral) con el compromiso de recomprarlos a una fecha pactada a un precio mayor.</li>
+                        <li><strong>Papel Comercial:</strong> Deuda corporativa a corto plazo (15 a 360 días en Venezuela) emitida a descuento por empresas autorizadas por la SUNAVAL para fondear capital de trabajo.</li>
+                    </ul>
+                `
+            },
+            mesaCambio: {
+                title: "Dinámica Operativa de las Mesas de Cambio (Res. BCV 19-05-01)",
+                html: `
+                    <p>El marco cambiario venezolano establece un mercado descentralizado sobre el mostrador (<em>Over-the-Counter - OTC</em>):</p>
+                    <ol class="list-decimal pl-5 space-y-2 text-xs">
+                        <li><strong>Libertad de cotización sin calce estricto:</strong> No se requiere una orden previa registrada que calce idénticamente; los precios se acuerdan por negociación directa o plataformas electrónicas.</li>
+                        <li><strong>Gestión de Posición Abierta:</strong> Bancos con exceso de compras (<em>posición larga</em>) venden en el segmento interbancario OTC a bancos con sobredemanda (<em>posición corta</em>).</li>
+                        <li><strong>Intervención Cambiaria No Esterilizada:</strong> El BCV vende lotes de divisas de sus reservas a la banca, absorbiendo bolívares y contrayendo la base monetaria para estabilizar el tipo de cambio.</li>
+                        <li><strong>Reporte Irrevocable (1:00 p.m.):</strong> Cada banco transmite sus operaciones a la 1:00 p.m. El BCV calcula el promedio ponderado del sistema, convirtiéndose en el <strong>Tipo de Cambio Oficial de Referencia</strong> (Art. 9 Convenio Cambiario N° 1).</li>
+                    </ol>
+                `
+            },
+            saca: {
+                title: "Sociedades Anónimas de Capital Autorizado (S.A.C.A.) y su Rol como Colateral",
+                html: `
+                    <p>Conforme al <strong>Art. 76 de la Ley de Mercado de Valores</strong>, una S.A.C.A. faculta a su Junta Directiva para aumentar el capital suscrito hasta el límite autorizado dentro de un plazo de <strong>2 años</strong>, sin convocar nuevas asambleas.</p>
+                    <div class="p-3.5 rounded-xl bg-slate-800/80 border border-slate-700 text-xs space-y-2">
+                        <h4 class="font-bold text-blue-300">Caso Real del Compendio: Fondo de Valores Inmobiliarios, S.A.C.A. (F.V.I.)</h4>
+                        <p>Las acciones de una S.A.C.A. listadas en la <strong>Bolsa de Valores de Caracas (BVC)</strong> y custodiadas en la <strong>Caja Venezolana de Valores (C.V.V.)</strong> sirven como prenda mercantil líquida en operaciones de tesorería y titularizaciones (ej. <em>Titularizadora Nuevovalor C.A.</em>, respaldada con 3.075.755 acciones Tipo B de F.V.I.).</p>
+                        <p>Si la cotización bursátil cae por debajo del margen de mantenimiento, la mesa emite una <strong>Llamada de Margen (Margin Call)</strong> exigiendo reposición en efectivo en 24 horas.</p>
+                    </div>
+                `
+            },
+            contratos: {
+                title: "Cláusulas Esenciales en Contratos de Mesas Operativas",
+                html: `
+                    <div class="space-y-2.5 text-xs">
+                        <div class="p-3 rounded-lg bg-slate-800/60 border border-slate-700">
+                            <strong class="text-white">1. Mandato y Grabación Telefónica:</strong> Las grabaciones magnetofónicas y registros electrónicos tienen plena validez probatoria. Una vez verbalizado <em>«cerrado»</em> o <em>«pactado»</em>, la operación es irreversible.
+                        </div>
+                        <div class="p-3 rounded-lg bg-slate-800/60 border border-slate-700">
+                            <strong class="text-white">2. Compensación Bilateral (Netting) y Entrega contra Pago (DvP):</strong> Se compensan obligaciones recíprocas liquidando solo el saldo neto, eliminando el <em>riesgo Herstatt</em> (entregar bolívares sin recibir divisas).
+                        </div>
+                        <div class="p-3 rounded-lg bg-slate-800/60 border border-slate-700">
+                            <strong class="text-white">3. Compensación Unilateral (Set-Off) y Cross-Default:</strong> Autoriza al banco a debitar pérdidas directamente de cualquier cuenta del cliente y acelera el vencimiento ante incumplimientos.
+                        </div>
+                        <div class="p-3 rounded-lg bg-slate-800/60 border border-slate-700">
+                            <strong class="text-white">4. Prevención de Ilícitos (LC/FT/FPADM - Art. 6 Res. 19-05-01):</strong> Exige debida diligencia previa y justificación del origen de fondos antes de ingresar posturas.
+                        </div>
+                    </div>
+                `
+            },
+            bcv: {
+                title: "Régimen Jurídico-Fiscal y Cálculo del Tipo de Cambio Oficial",
+                html: `
+                    <ul class="list-disc pl-5 space-y-2 text-xs">
+                        <li><strong>IGTF (Impuesto a las Grandes Transacciones Financieras):</strong> Grava débitos y pagos en divisas canalizados a través del sistema bancario, actuando el banco como agente de retención.</li>
+                        <li><strong>ISLR:</strong> Las ganancias cambiarias netas derivadas de fluctuaciones y diferenciales constituyen renta gravable.</li>
+                        <li><strong>Fórmula de Fijación Diaria (1:00 PM):</strong><br>
+                            <code class="block mt-1 p-2 rounded bg-slate-950 text-amber-400 font-mono">Tipo de Cambio Oficial BCV = ∑(Monto en Bolívares) / ∑(Volumen en USD)</code>
+                        </li>
+                    </ul>
+                `
+            },
+            matriz: {
+                title: "Matriz Integradora: Del Mercado Accionario a la Liquidación Interbancaria",
+                html: `
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse text-xs">
+                            <thead>
+                                <tr class="border-b border-slate-700 text-slate-300 bg-slate-900">
+                                    <th class="p-2">Eslabón</th>
+                                    <th class="p-2">Entidad / Figura</th>
+                                    <th class="p-2">Función en la Cadena de Flujos</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-800">
+                                <tr><td class="p-2 font-semibold text-blue-400">Mercado Accionario</td><td class="p-2">F.V.I., S.A.C.A. (BVC)</td><td class="p-2">Emite acciones comunes con agilidad directiva y provee colateral líquido.</td></tr>
+                                <tr><td class="p-2 font-semibold text-indigo-400">Custodia Central</td><td class="p-2">Caja Venezolana de Valores (C.V.V.)</td><td class="p-2">Registra prenda mercantil de acciones y custodia desmaterializada.</td></tr>
+                                <tr><td class="p-2 font-semibold text-emerald-400">Mercado de Dinero</td><td class="p-2">Mesa de Dinero Bancaria</td><td class="p-2">Suministra bolívares para fondear divisas y administra encaje / colaterales.</td></tr>
+                                <tr><td class="p-2 font-semibold text-cyan-400">Mercado Cambiario</td><td class="p-2">Mesa de Cambio Bancaria</td><td class="p-2">Cruza posturas de clientes, arbitra descalces OTC y absorbe lotes del BCV.</td></tr>
+                                <tr><td class="p-2 font-semibold text-amber-400">Ente Emisor</td><td class="p-2">Banco Central de Venezuela (BCV)</td><td class="p-2">Procesa reportes a la 1:00 p.m. y publica el Tipo de Cambio Oficial.</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                `
+            }
+        };
+
+        function openAcademicModal(topicKey) {
+            const topic = academicTopics[topicKey] || academicTopics.diferencias;
+            document.getElementById('modalTitle').textContent = topic.title;
+            document.getElementById('modalContent').innerHTML = topic.html;
+            document.getElementById('academicModal').classList.remove('hidden');
+        }
+
+        function closeAcademicModal() {
+            document.getElementById('academicModal').classList.add('hidden');
+        }
+
+        // Inicialización al cargar
+        window.onload = function() {
+            syncFxFromUsd();
+            updateUI();
+        };
+    </script>
+</body>
+</html>
